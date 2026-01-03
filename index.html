@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="https://i.postimg.cc/CRqz7sd0/30259b5a-6ed6-4300-a672-474744a7c1d0.jpg" type="image/jpeg">
+    <title>Hội Bạn Cực Phẩm 9A4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        :root { 
+            --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); 
+        }
+        .dark { --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); }
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: var(--bg-gradient);
+            color: #1e293b;
+            transition: all 0.5s ease;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .bg-blob {
+            position: fixed; width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(79, 70, 229, 0.15) 0%, transparent 70%);
+            border-radius: 50%; z-index: -1; filter: blur(50px);
+            animation: move 20s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%); }
+            to { transform: translate(20%, 20%); }
+        }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-auto-rows: 110px;
+            gap: 10px;
+        }
+
+        .bento-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .bento-item.reveal { opacity: 1; transform: translateY(0); }
+        .bento-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+        .bento-item:hover img { transform: scale(1.1); }
+
+        .span-2 { grid-column: span 2; grid-row: span 2; }
+        .row-2 { grid-row: span 2; }
+
+        @media (max-width: 768px) {
+            .bento-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 90px; }
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            border-radius: 32px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            background: #000;
+        }
+
+        .friend-card {
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            perspective: 1000px;
+            will-change: transform;
+        }
+        
+        .card-inner {
+            transition: transform 0.15s ease-out;
+            transform-style: preserve-3d;
+            height: 100%;
+        }
+
+        .slogan-overlay {
+            background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 100%);
+            pointer-events: none; /* Tránh cản trở click vào ảnh */
+            transition: opacity 0.3s ease;
+            display: flex;
+            align-items: flex-end;
+            padding: 1rem;
+            z-index: 10;
+        }
+
+        .friend-card:hover .slogan-overlay,
+        .friend-card.active-slogan .slogan-overlay {
+            opacity: 1;
+        }
+
+        #imageModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.98);
+            z-index: 1000;
+            backdrop-filter: blur(15px);
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 12px 24px;
+            border-radius: 20px;
+            background: #4f46e5;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 9999;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+
+        .floating-heart {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+            animation: fallDown 3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes fallDown {
+            0% { transform: translateY(0) scale(0.5) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(500px) rotate(45deg) scale(2.5); opacity: 0; }
+        }
+
+        /* Đảm bảo nút like luôn ưu tiên nhận tương tác */
+        .like-btn {
+            position: relative;
+            z-index: 100;
+            min-height: 44px; /* Tăng cho mobile touch */
+            touch-action: manipulation; /* Cải thiện touch trên mobile */
+            pointer-events: auto !important;
+            cursor: pointer;
+            -webkit-tap-highlight-color: rgba(0,0,0,0);
+        }
+
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-20" id="bodyTag">
+
+    <div id="preloader" class="fixed inset-0 bg-white dark:bg-gray-900 flex items-center justify-center z-50">
+        <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-indigo-500"></div>
+    </div>
+
+    <div class="bg-blob" style="top: 10%; left: 10%;"></div>
+    <div class="bg-blob" style="bottom: 10%; right: 10%; background: radial-gradient(circle, rgba(236, 72, 153, 0.1) 0%, transparent 70%);"></div>
+
+    <div id="toast">Thông báo nè! 🚀</div>
+
+    <nav class="sticky top-4 z-50 max-w-4xl mx-auto px-4">
+        <div class="glass-card rounded-3xl p-2 flex justify-between items-center shadow-lg">
+            <button onclick="toggleDarkMode()" class="p-3 rounded-2xl bg-white/50 dark:bg-gray-800/50 hover:scale-110 transition-transform">
+                <span id="darkIcon">🌙</span>
+            </button>
+            <div class="flex-1 px-4">
+                <input type="text" id="searchInput" onkeyup="searchFriend()" placeholder="Tìm tên hoặc biệt danh ..." 
+                       class="w-full bg-transparent border-none outline-none font-bold text-gray-700 dark:text-gray-200">
+            </div>
+            <button onclick="shareWeb()" class="p-3 rounded-2xl bg-indigo-500 text-white shadow-lg hover:rotate-12 transition-transform">🚀</button>
+            <button onclick="showStats()" class="p-3 rounded-2xl bg-pink-500 text-white shadow-lg hover:scale-110 transition-transform">📊</button>
+            <button onclick="exportLikes()" class="p-3 rounded-2xl bg-green-500 text-white shadow-lg hover:bounce transition-transform">💾</button>
+            <button onclick="celebrate()" class="p-3 rounded-2xl bg-yellow-500 text-white shadow-lg hover:rotate-180 transition-transform">🎉</button>
+            <button onclick="changeTheme()" class="p-3 rounded-2xl bg-teal-500 text-white shadow-lg hover:scale-110 transition-transform">🎨</button>
+        </div>
+    </nav>
+
+    <header class="max-w-6xl mx-auto text-center px-4 py-12">
+        <div class="inline-block px-4 py-1 rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-[10px] font-black tracking-[0.4em] mb-4">
+            MEMORIES OF 9A4 • 2026
+        </div>
+        <h1 class="text-5xl md:text-7xl font-black text-slate-900 dark:text-white mb-4 tracking-tight">
+            Book <span class="text-indigo-600">Of</span> Memory
+        </h1>
+
+        <div id="randomQuoteContainer" class="mb-8 cursor-pointer group" onclick="refreshQuote()">
+            <p id="randomQuote" class="text-sm md:text-base font-medium text-gray-500 dark:text-gray-400 italic"></p>
+            <p class="text-[9px] font-bold text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity uppercase mt-1">Ấn để đổi lời chúc ✨</p>
+        </div>
+        
+        <div id="countdown" class="flex justify-center gap-2">
+            <div class="bg-white/10 backdrop-blur p-2 rounded-xl min-w-[60px] border border-white/20"><span id="days" class="block text-2xl font-black text-indigo-600">00</span><span class="text-[8px] uppercase font-bold text-gray-400">Ngày</span></div>
+            <div class="bg-white/10 backdrop-blur p-2 rounded-xl min-w-[60px] border border-white/20"><span id="hours" class="block text-2xl font-black text-indigo-600">00</span><span class="text-[8px] uppercase font-bold text-gray-400">Giờ</span></div>
+            <div class="bg-white/10 backdrop-blur p-2 rounded-xl min-w-[60px] border border-white/20"><span id="mins" class="block text-2xl font-black text-indigo-600">00</span><span class="text-[8px] uppercase font-bold text-gray-400">Phút</span></div>
+            <div class="bg-white/10 backdrop-blur p-2 rounded-xl min-w-[60px] border border-white/20"><span id="secs" class="block text-2xl font-black text-pink-500">00</span><span class="text-[8px] uppercase font-bold text-gray-400">Giây</span></div>
+        </div>
+    </header>
+
+    <section class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-8 mb-20">
+        <div class="lg:col-span-7">
+            <div class="video-container aspect-video border-4 border-white/10">
+                <iframe id="mainVideo" src="" frameborder="0" class="w-full h-full" allow="autoplay; fullscreen" allowfullscreen></iframe>
+            </div>
+        </div>
+        <div class="lg:col-span-5">
+            <div id="bentoGallery" class="bento-grid"></div>
+        </div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-4 fade-in">
+        <div class="mb-8 border-b dark:border-gray-800 pb-4 flex justify-between items-end">
+            <h2 class="text-3xl font-black dark:text-white">Thành Viên 9A4</h2>
+            <p class="text-[10px] text-gray-400 font-bold uppercase italic">Chạm ảnh để xem Slogan ✨</p>
+        </div>
+        <div class="mb-6 flex justify-center gap-2 flex-wrap">
+            <button onclick="filterFriends('all')" class="px-4 py-2 bg-indigo-500 text-white rounded-xl shadow-lg hover:scale-105 transition-transform">Tất Cả</button>
+            <button onclick="filterFriends('liked')" class="px-4 py-2 bg-pink-500 text-white rounded-xl shadow-lg hover:scale-105 transition-transform">Đã Like</button>
+            <button onclick="filterFriends('notliked')" class="px-4 py-2 bg-gray-500 text-white rounded-xl shadow-lg hover:scale-105 transition-transform">Chưa Like</button>
+        </div>
+        <div id="friendContainer" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-4 mt-20 fade-in">
+        <h2 class="text-3xl font-black dark:text-white mb-4">Lời Chúc Thêm</h2>
+        <textarea id="wishInput" placeholder="Nhập lời chúc của bạn..." class="w-full p-4 rounded-xl glass-card mb-4 text-gray-900 dark:text-gray-200"></textarea>
+        <button onclick="addWish()" class="px-6 py-3 bg-indigo-500 text-white rounded-xl shadow-lg hover:scale-105 transition-transform">Thêm Lời Chúc</button>
+        <div id="wishes" class="mt-4 space-y-2"></div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-4 mt-20 fade-in">
+        <h2 class="text-3xl font-black dark:text-white mb-4">Mini Game: Heart Rain 🎉</h2>
+        <div class="glass-card p-6 rounded-2xl text-center">
+            <p class="text-base text-gray-700 dark:text-gray-300 mb-4">Click nút dưới để tạo mưa trái tim! ❤️</p>
+            <button onclick="heartRain()" class="px-6 py-3 bg-pink-500 text-white rounded-xl shadow-lg hover:scale-105 transition-transform">Tạo Mưa Trái Tim</button>
+        </div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-4 mt-20 fade-in">
+        <h2 class="text-3xl font-black dark:text-white mb-4">Câu Chuyện Của Chúng Ta</h2>
+        <div class="glass-card p-6 rounded-2xl">
+            <p class="text-base text-gray-700 dark:text-gray-300 leading-relaxed">
+                Lớp 9A4 - nơi bắt đầu những kỷ niệm đẹp nhất của tuổi học trò. Từ những ngày đầu tiên ngồi cùng bàn, cùng học cùng chơi, chúng ta đã trở thành một gia đình không thể thiếu nhau. 
+                Những tiếng cười, những giọt nước mắt, những thành công và cả những sai lầm - tất cả đều là phần của hành trình tuyệt vời này. 
+                Hãy cùng nhau bước tiếp, hướng tới tương lai tươi sáng! 🌟
+            </p>
+        </div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-4 mt-20 fade-in">
+        <div class="glass-card p-6 rounded-2xl cursor-pointer group" onclick="showRandomFact()">
+            <p id="randomFact" class="text-base italic text-gray-700 dark:text-gray-300"></p>
+            <p class="text-[10px] font-bold text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity uppercase mt-2">Ấn để đổi fact vui ✨</p>
+        </div>
+    </section>
+
+    <div id="imageModal" onclick="this.style.display='none'">
+        <button id="prevBtn" class="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black/50 text-white p-2 rounded-full z-10" onclick="changeImage(-1); event.stopPropagation()">‹</button>
+        <img id="modalImg" src="" class="max-w-full max-h-[90vh] rounded-2xl object-contain shadow-2xl transition-transform duration-300">
+        <button id="nextBtn" class="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black/50 text-white p-2 rounded-full z-10" onclick="changeImage(1); event.stopPropagation()">›</button>
+    </div>
+
+    <script>
+        const graduationDate = new Date("August 15, 2026 00:00:00").getTime();
+        const myVideoUrl = "https://streamable.com/e/sbnju2"; 
+        
+        const galleryImages = [
+            'https://i.postimg.cc/CRqz7sd0/30259b5a-6ed6-4300-a672-474744a7c1d0.jpg',
+            'https://i.postimg.cc/QFTHmJVj/35c1293e-67d9-4600-b541-44c8bc4ce69e.jpg',
+            'https://i.postimg.cc/bsMZ1BYr/4f0a9413-43ff-42c3-8fa4-3752ed809df7.jpg',
+            'https://i.postimg.cc/fV9JCfkz/624b2107-4f13-41de-862a-93e05f260bf1.jpg',
+            'https://i.postimg.cc/jD7Lc4Ct/64af6d8d-1cc6-4fd7-ab5f-2c5affc5dbfd.jpg',
+            'https://i.postimg.cc/v4VchtD8/836922d3-7a4d-4169-818a-0f9f7bc4897c.jpg',
+            'https://i.postimg.cc/sv8M5Nfg/87ff0f07-5d34-475a-9e80-7a188ed701e6.jpg',
+            'https://i.postimg.cc/KRV1tHc4/d82d5227-f173-4331-b044-3eb8d608c378.jpg',
+            'https://i.postimg.cc/YvWhRzjk/e05862c7-ed4b-4f25-859e-f3921ab81616.jpg',
+            'https://i.postimg.cc/DSX86Pmz/e9a288c0-a9db-449f-875c-4f78fb70e32d.jpg',
+            'https://i.postimg.cc/BXyj2VZ6/edf9a302-1e44-4462-9709-8060bfc284f4.jpg',
+            'https://i.postimg.cc/jL9DyFqT/efaf2712-04a7-4795-8a4d-96ccc38678b3.jpg',
+            'https://i.postimg.cc/D8VwpTT5/572f29c1-7d73-4373-aa85-ffb1ddc4ffe7.jpg',
+            'https://i.postimg.cc/BXWn700D/5e9202e2-ea0d-4afb-b3da-087b63c1035e.jpg',
+            'https://i.postimg.cc/jLVS3bbM/82cd2e24-cc38-49a4-bc97-74077ad24b64.jpg',
+            'https://i.postimg.cc/Mvkp3SSd/86280a83-811f-4c6d-aa72-99a788827ae3.jpg',
+            'https://i.postimg.cc/9zwfBfv0/913140f7-5847-441a-9d3b-e494db73c73b.jpg',
+            'https://i.postimg.cc/GH0mgCCF/945fccad-4d09-4024-98f1-a174e954df9c.jpg',
+            'https://i.postimg.cc/0bgyXss0/b046a4c7-44ef-4afa-95d9-21e7fe685ab1.jpg',
+            'https://i.postimg.cc/kBrgYmmy/c1aabdfc-0806-462e-af3d-efff4e2c2b90.jpg',
+            'https://i.postimg.cc/bsXwVhh6/d7efafb7-d0d8-4d5e-adad-5c877ae2c72c.jpg'
+        ];
+
+        let currentImageIndex = 0;
+
+        const friendsData = [
+            { id: 'hoangle', name: 'ĐẶNG LÊ HOÀNG', nickname: 'Hoangle 👑', slogan: 'Toibingu🧠🚫', img: 'https://i.postimg.cc/bJmMMCpS/f857d210-5634-4a8a-9cc8-95c57ea06624.jpg '},
+            { id: 'phuong', name: 'ĐẶNG HUYỀN PHƯƠNG', nickname: 'Bông 🌸', slogan: 'Láo nháo như con báo 🐆', img: 'https://i.postimg.cc/m2DFmdZp/cee5c6c2-e839-4de2-9f3a-1445e1235797.jpg' },
+            { id: 'long', name: 'NGÔ XUÂN LONG', nickname: 'LN 🧊', slogan: 'Nhìn gì? Chưa thấy người đẹp trai à? 😎', img: 'https://i.postimg.cc/DZfvKGh7/8aa5bf8b-39ce-4c89-9cf3-f6e7ee0a3f3f.jpg' },
+            { id: 'chi', name: 'NGUYỄN PHƯƠNG CHI', nickname: 'Chi Khỉ 🐒', slogan: 'Chưa nghĩ ', img: 'https://i.postimg.cc/SRTjPrYB/607560611-916781337587254-7582884557608800660-n.jpg' },
+            { id: 'quang', name: 'ĐINH QUANG QUẢNG', nickname: 'QQ 🕶️', slogan: 'Đừng hỏi tại sao, kiểu nó phải thế =))', img: 'https://i.postimg.cc/X7GgD6Ss/0ffe204c-4951-4f6d-a388-25b5f9f72e08.jpg' },
+            { id: 'khanh', name: 'NGUYỄN GIA KHÁNH', nickname: 'Khốn Lành ✨', slogan: 'Đẹp trai khỏi bàn, học bá khỏi chê 😎', img: 'https://i.postimg.cc/QxtWf6Nm/023ad50b-b2d2-4368-9ad7-d9877adfa6d0.jpg' },
+            { id: 'quynhanh', name: 'VŨ QUỲNH ANH', nickname: 'Quanh 🦢', slogan: 'Chưa nghĩ ra 🎀', img: 'https://i.postimg.cc/YCH2TNJq/890ce156-3bbd-4f10-bc9d-a4345dd9c585.jpg' },
+            { id: 'tiendat', name: 'LÊ TIẾN ĐẠT', nickname: 'Tớt 🐯', slogan: 'Chưa nghĩ ra 🎀', img: 'https://i.postimg.cc/rwX2K8Jb/e07333b0-5047-4f9d-b366-e6cdf65671ca.jpg' },
+            { id: 'trungdung', name: 'LÊ TRUNG DŨNG', nickname: 'Duxnglee 🛡️', slogan: 'Muốn mặc đẹp nhưng nghèo 💸', img: 'https://i.postimg.cc/RVgbxgHm/a3595fa9-5dbd-4150-89e7-2c4cc0c8ca02.jpg' }
+        ];
+
+        const inspirationalQuotes = [
+            "Lớp 9A4 - Nơi thanh xuân bắt đầu! ✨",
+            "Mãi mãi là bạn tốt của nhau nhé! 🤝",
+            "Cùng nhau đỗ nguyện vọng 1 nào cả lớp ơi! 🎓",
+            "9A4 là một gia đình! ❤️",
+            "9A4: Học hết mình, thi nhiệt tình, đỗ nguyện vọng chính! 🔥"
+        ];
+
+        const funFacts = [
+            "9A4 có tổng cộng 43 thành viên siêu cấp! 🚀",
+            "Lớp trưởng Anh Duong là người có nhiều bạn nhất! 🧠",
+            "Bông thích láo nháo nhưng chỉ có 1m46!🐆",
+            "LN là nhây nhất lớp! 😎",
+            "Chi Khỉ là người vui tính nhất!🐒",
+            "QQ luôn ai hỏi ? 😏",
+            "Khốn Lành là bạn thân của Phú Quang! 📚",
+            "Anh Minh là người hoa thanh quế! 🎀",
+            "Tớt và Duxnglee là anh em 🐯🛡️"
+        ];
+
+        let likes = JSON.parse(localStorage.getItem('9A4_Likes_V17')) || {};
+
+        function refreshQuote() {
+            const quoteEl = document.getElementById('randomQuote');
+            quoteEl.innerText = inspirationalQuotes[Math.floor(Math.random() * inspirationalQuotes.length)];
+        }
+
+        function showRandomFact() {
+            const factEl = document.getElementById('randomFact');
+            factEl.innerText = funFacts[Math.floor(Math.random() * funFacts.length)];
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg; toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const dist = graduationDate - now;
+            if (dist < 0) return;
+            document.getElementById("days").innerText = Math.floor(dist / (1000 * 60 * 60 * 24));
+            document.getElementById("hours").innerText = Math.floor((dist % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            document.getElementById("mins").innerText = Math.floor((dist % (1000 * 60 * 60)) / (1000 * 60));
+            document.getElementById("secs").innerText = Math.floor((dist % (1000 * 60)) / 1000);
+        }
+
+        function renderGallery() {
+            const container = document.getElementById('bentoGallery');
+            container.innerHTML = galleryImages.map((img, i) => {
+                let cls = (i % 7 === 0) ? 'span-2' : (i % 5 === 2 ? 'row-2' : '');
+                return `<div class="bento-item ${cls}" onclick="openImage('${img}', ${i})"><img src="${img}" alt="Memory ${i+1}" loading="lazy"></div>`;
+            }).join('');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('reveal'); });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.bento-item').forEach(item => observer.observe(item));
+        }
+
+        function initAnimations() {
+            const sectionObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.fade-in').forEach(section => sectionObserver.observe(section));
+        }
+
+        function toggleSlogan(element) {
+            const card = element.closest('.friend-card');
+            // Nếu click trúng vùng slogan overlay thì cũng trigger nhưng không ảnh hưởng z-index
+            document.querySelectorAll('.friend-card').forEach(c => { if(c !== card) c.classList.remove('active-slogan'); });
+            card.classList.toggle('active-slogan');
+        }
+
+        function renderFriends() {
+            const container = document.getElementById('friendContainer');
+            container.innerHTML = friendsData.map(f => `
+                <div class="friend-card glass-card rounded-[2.5rem] overflow-hidden" id="card-${f.id}" data-filter="all">
+                    <div class="card-inner">
+                        <div class="relative aspect-[4/5] overflow-hidden cursor-pointer" onclick="toggleSlogan(this)">
+                            <img src="${f.img}" alt="${f.name}" class="w-full h-full object-cover">
+                            <div class="slogan-overlay absolute inset-0 opacity-0">
+                                <p class="text-white text-[10px] md:text-xs font-bold italic drop-shadow-lg">"${f.slogan}"</p>
+                            </div>
+                        </div>
+                        <div class="p-5 text-center relative">
+                            <h3 class="font-black text-gray-900 dark:text-white uppercase text-[11px] md:text-sm tracking-tight mb-1 cursor-pointer" onclick="openImage('${f.img}')">${f.name}</h3>
+                            <p class="text-[10px] font-bold text-indigo-500 mb-4">${f.nickname}</p>
+                            <button onclick="likeFriend('${f.id}', event)" ontouchstart="likeFriend('${f.id}', event)" class="like-btn w-full py-2 bg-gray-100 dark:bg-gray-800 rounded-xl flex items-center justify-center gap-2 transition-all">
+                                <span class="heart-icon">❤️</span><span id="like-${f.id}" class="text-xs font-black">${likes[f.id] || 0}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            initTiltEffect();
+        }
+
+        function filterFriends(type) {
+            const cards = document.querySelectorAll('.friend-card');
+            cards.forEach(card => {
+                const id = card.id.replace('card-', '');
+                const hasLike = (likes[id] || 0) > 0;
+                let show = false;
+                if (type === 'all') show = true;
+                else if (type === 'liked') show = hasLike;
+                else if (type === 'notliked') show = !hasLike;
+                card.style.display = show ? 'block' : 'none';
+            });
+        }
+
+        function initTiltEffect() {
+            // Disabled tilt effect to fix click issues
+            return;
+            const cards = document.querySelectorAll('.friend-card');
+            if(window.innerWidth > 1024) { // Chỉ tilt trên desktop
+                cards.forEach(card => {
+                    card.addEventListener('mousemove', (e) => {
+                        const inner = card.querySelector('.card-inner');
+                        const rect = card.getBoundingClientRect();
+                        const rotateX = (e.clientY - rect.top - rect.height / 2) / 15; // Giảm độ nghiêng để không lỗi click
+                        const rotateY = (rect.width / 2 - (e.clientX - rect.left)) / 15;
+                        inner.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        card.querySelector('.card-inner').style.transform = `rotateX(0) rotateY(0)`;
+                    });
+                });
+            } else {
+                // Trên mobile, disable tilt để tránh conflict với touch
+                cards.forEach(card => {
+                    card.querySelector('.card-inner').style.transform = 'none';
+                });
+            }
+        }
+
+        function likeFriend(id, event) {
+            // Ngăn sự kiện nổi bọt lên card-inner gây lag hoặc kích hoạt xem slogan
+            event.stopPropagation();
+            
+            likes[id] = (likes[id] || 0) + 1;
+            document.getElementById(`like-${id}`).innerText = likes[id];
+            localStorage.setItem('9A4_Likes_V17', JSON.stringify(likes));
+            
+            const rect = event.currentTarget.getBoundingClientRect();
+            createHeart(rect.left + rect.width / 2, rect.top);
+            
+            confetti({ 
+                particleCount: 25, 
+                spread: 40, 
+                origin: { 
+                    x: (rect.left + rect.width / 2) / window.innerWidth, 
+                    y: (rect.top + rect.height / 2) / window.innerHeight 
+                },
+                colors: ['#ff0000', '#ff69b4', '#ffffff'],
+                zIndex: 10001
+            });
+        }
+
+        function createHeart(x, y) {
+            const heart = document.createElement('div');
+            heart.innerHTML = '❤️'; heart.className = 'floating-heart text-2xl';
+            heart.style.left = (x - 15) + 'px'; heart.style.top = (y - 15) + 'px';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 1500);
+        }
+
+        function openImage(src, index = 0) {
+            currentImageIndex = index;
+            const modal = document.getElementById('imageModal');
+            const img = document.getElementById('modalImg');
+            img.src = src; img.alt = `Memory ${index+1}`;
+            modal.style.display = 'flex';
+            updateNavButtons();
+        }
+
+        function changeImage(direction) {
+            currentImageIndex = (currentImageIndex + direction + galleryImages.length) % galleryImages.length;
+            const img = document.getElementById('modalImg');
+            img.src = galleryImages[currentImageIndex];
+            img.alt = `Memory ${currentImageIndex+1}`;
+            updateNavButtons();
+        }
+
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        function handleTouchStart(e) {
+            touchStartX = e.changedTouches[0].screenX;
+        }
+
+        function handleTouchEnd(e) {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            if (touchEndX < touchStartX - swipeThreshold) {
+                changeImage(1); // swipe left, next
+            }
+            if (touchEndX > touchStartX + swipeThreshold) {
+                changeImage(-1); // swipe right, prev
+            }
+        }
+
+        document.getElementById('imageModal').addEventListener('touchstart', handleTouchStart, false);
+        document.getElementById('imageModal').addEventListener('touchend', handleTouchEnd, false);
+
+        function toggleDarkMode() {
+            const isDark = document.body.classList.toggle('dark');
+            document.getElementById('darkIcon').innerText = isDark ? '☀️' : '🌙';
+            localStorage.setItem('9A4_Dark', isDark);
+        }
+
+        function searchFriend() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('.friend-card').forEach(c => {
+                const text = c.innerText.toLowerCase();
+                c.style.display = text.includes(q) ? 'block' : 'none';
+            });
+        }
+
+        function shareWeb() {
+            const temp = document.createElement('input');
+            document.body.appendChild(temp);
+            temp.value = window.location.href; temp.select();
+            document.execCommand('copy');
+            showToast("Đã copy link web 9A4! 🔗");
+            document.body.removeChild(temp);
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        }
+
+        function showStats() {
+            const totalLikes = Object.values(likes).reduce((a, b) => a + b, 0);
+            const topFriend = Object.keys(likes).reduce((a, b) => likes[a] > likes[b] ? a : b, '');
+            const topName = friendsData.find(f => f.id === topFriend)?.name || 'Chưa có';
+            showToast(`Tổng like: ${totalLikes} | Top: ${topName} ❤️`);
+        }
+
+        function exportLikes() {
+            const dataStr = JSON.stringify(likes, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const exportFileDefaultName = '9A4_likes.json';
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            showToast('Đã export likes! 📄');
+        }
+
+        function celebrate() {
+            confetti({ particleCount: 200, spread: 90, origin: { y: 0.6 } });
+            showToast('Chúc mừng 9A4! 🎊');
+        }
+
+        function heartRain() {
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    heart.innerHTML = '❤️';
+                    heart.className = 'floating-heart text-2xl';
+                    heart.style.left = Math.random() * window.innerWidth + 'px';
+                    heart.style.top = '0px';
+                    document.body.appendChild(heart);
+                    setTimeout(() => heart.remove(), 3000);
+                }, i * 50);
+            }
+            showToast('Mưa trái tim! ❤️❤️❤️');
+        }
+
+        window.addEventListener('load', () => {
+            document.getElementById('preloader').style.display = 'none';
+            generateQRCode();
+            if (localStorage.getItem('9A4_Dark') === 'true') toggleDarkMode();
+            document.getElementById('mainVideo').src = myVideoUrl;
+            refreshQuote(); showRandomFact(); renderGallery(); renderFriends();
+            initAnimations();
+            setInterval(updateCountdown, 1000); updateCountdown();
+        });
+
+        function generateQRCode() {
+            const url = encodeURIComponent(window.location.href);
+            document.getElementById('qrCode').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${url}`;
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.addEventListener('scroll', () => {
+            const btn = document.getElementById('backToTop');
+            if (window.scrollY > 300) {
+                btn.classList.remove('opacity-0');
+            } else {
+                btn.classList.add('opacity-0');
+            }
+        });
+
+        function addWish() {
+            const input = document.getElementById('wishInput');
+            const wishesDiv = document.getElementById('wishes');
+            if (input.value.trim()) {
+                const wishDiv = document.createElement('div');
+                wishDiv.className = 'glass-card p-4 rounded-xl';
+                wishDiv.innerHTML = `<p class="text-sm italic">${input.value}</p>`;
+                wishesDiv.appendChild(wishDiv);
+                input.value = '';
+                showToast('Đã thêm lời chúc! ✨');
+            }
+        }
+
+        function changeTheme() {
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#f0932b', '#ff9ff3', '#54a0ff', '#5f27cd', '#00d2d3', '#ff9f43'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            document.documentElement.style.setProperty('--bg-gradient', `linear-gradient(135deg, ${randomColor}20, ${randomColor}40)`);
+            // Đổi màu cho các button nav
+            const navButtons = document.querySelectorAll('nav button');
+            navButtons.forEach(btn => {
+                btn.style.backgroundColor = randomColor;
+            });
+            showToast('Đã đổi theme ngẫu nhiên! 🎨');
+        }
+    </script>
+
+    <button id="backToTop" class="fixed bottom-5 right-5 bg-indigo-500 text-white p-3 rounded-full shadow-lg opacity-0 transition-opacity z-40" onclick="scrollToTop()">↑</button>
+
+    <footer class="max-w-7xl mx-auto px-4 py-8 text-center text-gray-400 text-sm dark:text-gray-500">
+        <div class="mb-4">
+            <img id="qrCode" src="" alt="QR Code" class="inline-block w-20 h-20 rounded-lg shadow-lg">
+            <p class="mt-2">Scan để share web 9A4</p>
+        </div>
+        Made with ❤️ for 9A4 | 2026
+    </footer>
+</body>
+</html>

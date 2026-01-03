@@ -1,0 +1,16 @@
+{
+  "name": "Book Of Memory - 9A4",
+  "short_name": "9A4 Memory",
+  "description": "Sách kỷ niệm lớp 9A4",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "https://i.postimg.cc/CRqz7sd0/30259b5a-6ed6-4300-a672-474744a7c1d0.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    }
+  ]
+}
